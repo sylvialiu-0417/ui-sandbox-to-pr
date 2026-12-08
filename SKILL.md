@@ -1,126 +1,91 @@
 ---
-name: uncertainty-routed-frontend
+name: ui-sandbox-to-pr
 description: >-
-  Two-track AI frontend delivery workflow routed by requirement uncertainty.
-  Use when designing or building frontend features: Track A builds
-  production-grounded, full-trigger-chain single-file H5 previews with an
-  adaptive console when UX or flows are undecided; Track B skips throwaway
-  prototypes and builds directly in local full-stack with contract-first
-  schemas, strict layering, tests, and pre-merge gates once settled.
+  AI 前端双轨交付工作流（UI 方案比选沙盒 → 本地全栈可合入 PR）。当需求交互或触发时机未定（Track A）时，先基于主仓现役样式生成单文件 H5 多方案比选沙盒，配合自适应控制台走通完整触发链；当方案已定（Track B）时，跳过一次性原型，直接在本地全栈环境按契约优先、分层解耦、回归单测与 PR 门禁交付可合入代码。
 ---
 
-# Uncertainty-Routed Frontend Delivery
+# UI 方案比选到可合入 PR（双轨交付工作流）
 
-Route every frontend task into **Track A** or **Track B** based on requirement
-uncertainty before writing code. Never waste production repo effort on
-undecided UX, and never build throwaway prototypes for settled requirements.
+在写代码前，先根据需求的确定性自动分流到 **Track A** 或 **Track B**：
+- 绝不在未定稿的交互上污染生产主仓；
+- 绝不为已定稿的需求浪费时间画一次性原型。
 
-## Step 0: Auto-Discover Project Profile (Zero-Config)
+## 第 0 步：自动探测项目画像（零配置）
 
-Before starting Track A or Track B in a repository:
-1. Check for `.ui-delivery.json` in the target repo root.
-2. If missing, run:
+在任意仓库首次执行 Track A 或 Track B 前：
+1. 检查目标仓库根目录是否存在 `.ui-delivery.json`。
+2. 若不存在，先运行探测脚本自动生成配置：
    ```bash
    node <skill-dir>/scripts/inspect-project.mjs <repo-root> --write
    ```
-   This detects the framework, stylesheet/token sources, layering directories,
-   and `typecheck` / `lint` / `test` / `build` commands automatically, with
-   graceful fallbacks for minimal repos.
+   脚本会自动识别前端框架、样式与 Token 源文件、目录分层习惯，以及 `typecheck` / `lint` / `test` / `build` 命令；对于极简或空白仓库会自动优雅降级。
 
-## Step 1: Route by Uncertainty
+## 第 1 步：按需求确定性分流
 
-- **Track A (Exploratory — UX, trigger timing, or layout is undecided)**:
-  Multiple options need visual/interactive comparison before touching the main
-  repo. Output a standalone single-file HTML sandbox outside the main source tree
-  (e.g., `<feature>-h5-preview.html`).
-- **Track B (Confirmed — spec is settled or fast to build directly)**:
-  Skip standalone H5. Implement directly in the local full-stack + console
-  environment so every iteration converges toward a merge-ready PR.
+- **Track A（探索期 —— 交互、触发时机或布局尚未拍板）**：
+  需要快速出 2–3 套方案给团队比选。在主仓源码目录之外，生成一个单文件独立 HTML 沙盒（例如 `<feature>-h5-preview.html`）。
+- **Track B（构建期 —— 方案已定稿或可直接快速搭建）**：
+  跳过独立 H5 原型，直接在本地前后端全栈 + 控制台真环境里开发联调，让每一次修改都直接收敛向可 Merge 的 PR。
 
 ---
 
-## Track A: Production-Grounded H5 Option Sandbox
+## Track A：贴合现役 UI 的 H5 多方案比选沙盒
 
-When generating a standalone H5 preview, start from
-`<skill-dir>/assets/sandbox-shell.html` and **strictly enforce all four rules**:
+生成单文件 H5 预览页时，请以 `<skill-dir>/assets/sandbox-shell.html` 为基础外壳，并**严格遵守以下四条规则**：
 
-### 1. Ground UI in Existing Production Code (No Freehand Redesign)
-- **Read first**: Inspect the active stylesheets and component markup listed in
-  `.ui-delivery.json` (CSS custom properties, theme tokens, safe-area rules,
-  headers/footers, and card containers).
-- **Clone the shell**: Inject the production colors, typography, spacing, and
-  border radii into the sandbox `:root` tokens.
-- **Diff-only variation**: Only vary the specific interaction, layout, or
-  trigger behavior under debate. **Never** invent generic AI aesthetics or
-  unrequested visual overhauls.
+### 1. 严格锚定生产现役 UI（禁止 AI 自由重设计）
+- **先读后写**：动笔前必须先读取 `.ui-delivery.json` 中记录的现役样式表、CSS 变量、主题配色、安全区规则及对应页面的真实 DOM 结构。
+- **复用外壳**：将主仓的色板、字体、间距、圆角和卡片容器样式注入沙盒 `:root` 变量。
+- **只改差异点**：只允许改动本次待探讨的局部交互或触发行为，**严禁**AI 擅自更换配色、字体或重做通用审美 UI。
 
-### 2. Align Console Style & Keep Controls Adaptive
-- If a reference H5 file is provided, inspect its console (`<aside class="console">`)
-  structure, visual density, and copy granularity first, and match that style.
-- Adapt option toggles, sub-controls, trigger buttons, and status readouts to
-  the exact needs of the feature under review.
-- **No bloat**: Never inject long PRD paragraphs, design-rationale essays,
-  pros/cons tables, or redundant step-by-step tutorial cards into the console.
-  Keep controls crisp and action-oriented.
+### 2. 控制台对齐参考风格且按需自适应（拒绝啰嗦）
+- 若用户提供了参考 H5 文件，必须先读取其控制台（`<aside class="console">`）的排版风格、信息密度与文案颗粒度，并保持同款克制风格。
+- 控制台里的方案切换、子开关、触发按钮与状态提示**按本次功能的真实需要自适应增减**。
+- **禁止加戏**：严禁往控制台里塞长段文字说明、设计理念科普、优缺点对比表或多余的分步引导卡片，保持纯操作导向。
 
-### 3. Render the Full Trigger-to-Settlement Chain
-- **Never render an isolated modal or static screen.**
-- Wire the console triggers and stage interactions so reviewers can click
-  through the complete flow:
-  1. **Pre-trigger entry**: How the user enters from the existing main screen.
-  2. **Decision fork (Option A / B / C)**: Interactive switching between
-     competing UX or trigger proposals.
-  3. **Post-trigger settlement / return**: How the action completes and returns
-     to the main flow.
+### 3. 必须串通完整的前后触发链路
+- **严禁只画一个孤立的弹窗或静态页面。**
+- 通过控制台触发按钮与左侧手机舞台交互，确保评审时可以完整点通：
+  1. **前置入口**：用户如何从主屏既有状态触发进入；
+  2. **方案分叉（方案 A / B / C）**：切换不同交互/触发方案的真实表现；
+  3. **后置结算与回流**：操作完成后如何收尾并回到主流程。
 
-### 4. Isolate, Verify & Dispose
-- Output one self-contained HTML file outside the production source tree.
-- Before handing off to the user, run:
+### 4. 隔离输出、脚本验收、用完即弃
+- 每个待探讨功能输出 1 个独立自包含 HTML 文件，放在主仓源码树之外。
+- 交付给用户前，必须先运行验收脚本：
   ```bash
   node <skill-dir>/scripts/verify-sandbox.mjs <output-html-path>
   ```
-- Fix any reported issues. Once the team picks an option, archive/discard the
-  sandbox and carry only the decision into Track B.
+- 若报错则立即修复。团队拍板选定方案后，归档或丢弃沙盒文件，**仅将决策结论带入 Track B**，禁止把原型代码硬贴进主仓。
 
 ---
 
-## Track B: Local Full-Stack to Merge-Ready PR
+## Track B：本地全栈直出可合入 PR
 
-Once the design is confirmed (either directly or after Track A):
+方案确定后（无论是直接确定，还是 Track A 拍板后转入）：
 
-### 1. Contract-First Boundaries
-- Define or update runtime schemas and types (e.g., Zod schemas / TypeScript
-  interfaces) at the frontend-backend boundary **before** writing UI logic.
-- Never use `any` or guess unverified backend payload fields. Handle legacy or
-  unexpected values explicitly at the schema boundary.
+### 1. 契约先行（Contract-First）
+- 写 UI 逻辑前，先在前端与后端边界定义或更新运行时 Schema 与类型（例如 Zod Schema / TypeScript 接口）。
+- 严禁使用 `any` 或盲猜未核实的后端字段；历史兼容或异常字段必须在 Schema 边界显式处理。
 
-### 2. Strict Layering
-Keep responsibilities cleanly separated to match the host codebase:
-- **Contract**: Payload schemas, types, and boundary validation.
-- **Controller / State**: State machine transitions, concurrency/race guards
-  (e.g., staleness fences, lock timeouts), and error recovery.
-- **UI / View**: Pure rendering driven by controller state.
-- **CSS**: Scoped styling respecting existing theme tokens and safe areas.
+### 2. 严格分层解耦
+保持与主仓一致的清晰职责分层：
+- **Contract（契约层）**：接口 Schema、类型定义与边界校验；
+- **Controller / State（控制层）**：状态机流转、并发与竞态防护（如过期栅栏、防连点锁、超时兜底）及错误恢复；
+- **UI / View（视图层）**：纯渲染逻辑，由状态驱动；
+- **CSS（样式层）**：作用域隔离，复用现有主题变量与安全区规范。
 
-### 3. Local Verification & Pre-Merge Gate
-Iterate in the real local full-stack environment until end-to-end behavior is
-verified, then complete all available checks from `.ui-delivery.json`:
-- **Regression tests**: Add or update unit/integration tests covering happy
-  paths and boundary/race cases (e.g., rapid repeated actions, stale responses).
-- **Static checks**: Run `typecheck`, `lint`, and `build` cleanly (if a check
-  is missing in `.ui-delivery.json`, explicitly note the gap rather than
-  claiming it passed).
-- **Docs sync**: Update relevant `AGENTS.md` / contract notes if architecture
-  or wire behavior changed.
-- **PR Audit**: Run your code-quality & bug audit gate before requesting merge.
+### 3. 本地全栈联调与合入前门禁
+在本地前后端 + 控制台真环境反复验证通过后，提交 PR 前必须完成 `.ui-delivery.json` 中探测到的全部门禁：
+- **回归测试**：补充或更新单元测试/集成测试，覆盖主路径与并发/边界用例；
+- **静态检查**：跑通 `typecheck`、`lint` 与 `build`（若仓库暂缺某项检查，需明确说明而非声称通过）；
+- **文档同步**：若架构或接口约定有变化，同步更新对应的 `AGENTS.md` 或契约说明；
+- **PR 审核**：跑一遍代码质量与缺陷审核门禁（如 `pstack` 双审），修复问题后再发起合入。
 
 ---
 
-## Hard Prohibitions
-- Do NOT alter existing production UI aesthetics when generating Track A H5
-  previews.
-- Do NOT bloat the Track A console with long explanatory prose.
-- Do NOT generate isolated single-state H5 mockups missing pre/post trigger
-  context.
-- Do NOT merge prototype hacks into production without contract schemas,
-  layering, and regression tests.
+## 绝对禁令
+- 禁止在生成 Track A H5 预览时擅自更改主仓既有的视觉风格。
+- 禁止在 Track A 控制台里堆砌冗长的 PRD 说明段落。
+- 禁止生成缺少前置入口与后置回流的孤立单屏截图式页面。
+- 禁止跳过契约、分层与回归测试直接往生产分支硬塞原型代码。
