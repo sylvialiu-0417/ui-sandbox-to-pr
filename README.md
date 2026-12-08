@@ -1,65 +1,101 @@
-# ui-sandbox-to-pr：AI 前端从方案比选到可合入 PR 的双轨交付流
+# ui-sandbox-to-pr
 
-适用于 **Claude Code**、**OpenAI Codex**、**Cursor** 和 **Antigravity** 的开箱即用 Agent Skill。
+**前端需求的双轨交付工作流：从 H5 方案比选到可合入的 PR。**
 
-很多团队在用 AI 写前端时，最常踩这两个坑：
-1. **只会画一次性玩具 HTML**：AI 自己乱改一套配色和布局，画完后研发接手还得从头重写状态机、接口和样式；
-2. **往主仓硬塞无法合入的代码**：不讲分层、没有接口契约、不写测试，PR 提上去全是隐蔽 Bug，研发根本不敢 Merge。
-
-**`ui-sandbox-to-pr`** 用一套按需求确定性分流的机制，把这两段彻底打通：
-- **Track A（方案比选沙盒）**：交互、UI 或触发时机还没定？先在主仓外生成一个**单文件 H5 沙盒**，强制复用主仓现役 CSS 变量，配一个不啰嗦的**自适应控制台**，把「前置入口 → 方案 A/B/C → 结算回流」完整点通。
-- **Track B（本地全栈直出 PR）**：方案已定稿？直接跳过一次性原型，进**本地前后端真环境**联调，用 **契约先行（Zod/TS）+ 严格分层（`contract → controller → ui → css`）+ 回归单测 + PR 门禁**，写出研发几乎不用改就能直接 Merge 的生产代码。
+适用于 Claude Code、OpenAI Codex、Cursor 与 Antigravity 的 Agent Skill。
 
 ---
+
+## 解决的问题
+
+在 AI 辅助的前端开发中，有两类常见的返工来源：
+
+- **原型无法复用**：AI 生成的预览页自行定义了配色与布局，与主仓样式脱节；评审通过后，工程侧仍需重写状态管理、接口对接与样式。
+- **实现无法合入**：直接在主仓生成的代码缺少接口契约、分层与测试，评审成本高于重写成本。
+
+本工作流按需求的确定性分流，并为两条路径设置统一的验收与评审出口。
+
+## 工作流
+
+```text
+inspect-project ─► 分流判断 ─┬─► Track A：H5 沙盒 ─► verify-sandbox ─► 方案拍板 ─┐
+                             │                                                      │
+                             └─► Track B：本地全栈实现 ◄────────────────────────────┘
+                                        │
+                                        ▼
+                           回归测试 + typecheck / lint / build
+                                        │
+                                        ▼
+                              pstack 双审（thermos）
+                                        │
+                                        ▼
+                                     发起 PR
+```
+
+| 阶段 | 适用场景 | 产出 |
+| :--- | :--- | :--- |
+| **Track A · 方案比选** | 交互、布局或触发时机未定 | 基于主仓样式的单文件 H5 沙盒，含自适应控制台与完整触发链路 |
+| **Track B · 本地实现** | 方案已定或改动清晰 | 契约优先、分层清晰、带回归测试的代码改动 |
+| **合入前评审** | 两条路径的共同出口 | 通过 pstack `thermos` 双审（缺陷与安全 / 可维护性）后发起 PR |
 
 ## 仓库结构
 
 ```text
 ui-sandbox-to-pr/
-├── SKILL.md                     # 双轨工作流核心指令（中文）
+├── SKILL.md                    # 工作流定义
 ├── assets/
-│   └── sandbox-shell.html       # 零依赖双栏 H5 沙盒外壳模板（手机舞台 + 自适应控制台）
-├── scripts/
-│   ├── inspect-project.mjs      # 零依赖项目自检脚本（自动探测框架、CSS 变量与测试命令）
-│   └── verify-sandbox.mjs       # Track A 单文件 H5 沙盒验收脚本（8 项硬检查）
-└── README.md
+│   └── sandbox-shell.html      # H5 沙盒外壳：手机预览区 + 控制台
+└── scripts/
+    ├── inspect-project.mjs     # 项目画像：框架、样式变量、分层与检查命令
+    └── verify-sandbox.mjs      # 沙盒验收：8 项结构与自包含检查
 ```
 
----
+两个脚本均无第三方依赖，Node.js 18+ 即可运行。
 
-## 30 秒安装使用
-
-将本仓库克隆到你的 Agent 全局技能目录或项目 `.github/skills/` 目录即可生效：
+## 安装
 
 ```bash
-# 全局安装（Claude Code / Codex / Antigravity 通用）
+# 全局安装
 git clone https://github.com/sylvialiu-0417/ui-sandbox-to-pr.git ~/.agents/skills/ui-sandbox-to-pr
 
-# 或项目级安装
+# 项目级安装
 git clone https://github.com/sylvialiu-0417/ui-sandbox-to-pr.git .github/skills/ui-sandbox-to-pr
 ```
 
----
+合入前评审依赖 [pstack](https://github.com/michael-denyer/pstack-claude)。未安装时，可用同等范围的其他评审方式替代。
 
-## 快速上手
+## 使用
 
-### 1. 自动扫描任意前端项目（零配置适配）
-运行自检脚本，自动识别目标仓库的技术栈、CSS 变量与 `typecheck / lint / test / build` 命令，并生成 `.ui-delivery.json` 锁死 UI 基准：
-
-```bash
-node scripts/inspect-project.mjs /你的前端仓库路径 --write
-```
-
-### 2. 自动验收生成的 H5 沙盒
-生成完 Track A 的单文件 H5 预览页后，跑一遍验收脚本确认格式、视口、控制台控件和触发链都达标：
+**生成项目画像**（每个仓库首次使用时运行一次）：
 
 ```bash
-node scripts/verify-sandbox.mjs /你的预览页路径/feature-h5-preview.html
+node scripts/inspect-project.mjs <repo-root> --write
 ```
 
----
+输出 `.ui-delivery.json`，记录框架、样式源文件、分层目录与可用的检查命令，供后续步骤读取。
 
-## 核心设计原则
-- **严守现役 UI 基准**：AI 生成比选 H5 前先读主仓真实 CSS 变量，只改要讨论的差异点，不乱改整体审美。
-- **控制台自适应且克制**：对齐参考 HTML 的风格与颗粒度，按需放开关和触发按钮，拒绝大段废话。
-- **定稿即直出生产 PR**：确定的需求直接进本地全栈，用 Zod 契约、分层架构与单测保证可合入性，不浪费工时在废弃原型上。
+**验收 H5 沙盒**：
+
+```bash
+node scripts/verify-sandbox.mjs <sandbox.html>
+```
+
+检查视口声明、横向溢出防护、控制台、方案切换、触发控件、状态指示、单文件自包含及残留占位符。
+
+**在对话中调用**：
+
+```text
+使用 ui-sandbox-to-pr，走 Track A。基于 <主仓页面路径> 的现役样式，
+参考 <已有 H5 路径> 的控制台风格，为 <功能> 生成方案 A / B 的比选沙盒。
+```
+
+## 设计原则
+
+- **视觉基准取自主仓**：沙盒只对待比选的部分做差异化，其余沿用现役样式。
+- **控制台只承载操作与状态**：信息密度与参考页保持一致，说明性内容不进入控制台。
+- **原型与实现分离**：沙盒用于决策，决策结论进入 Track B，沙盒代码不迁入主仓。
+- **统一出口**：任何改动在发起 PR 前都经过自动化门禁与 pstack 双审。
+
+## License
+
+MIT
