@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feature Option Sandbox</title>
+  <style>
+    /* Production UI Baseline Tokens — replace with tokens from .ui-delivery.json */
+    :root {
+      --ui-bg: #111214;
+      --ui-surface: #1b1d21;
+      --ui-surface-2: #24272d;
+      --ui-border: rgba(255, 255, 255, 0.1);
+      --ui-text: #f4f5f7;
+      --ui-text-muted: #9aa0aa;
+      --ui-accent: #5b8cff;
+      --ui-radius: 16px;
+      --ui-safe-top: 20px;
+      --ui-safe-bottom: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0b0c0e;
+      color: var(--ui-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 28px;
+      padding: 28px 20px;
+    }
+
+    /* Left: Mobile Preview Stage */
+    .phone-stage {
+      width: 390px;
+      height: 844px;
+      background: var(--ui-bg);
+      border: 1px solid var(--ui-border);
+      border-radius: 36px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      flex-shrink: 0;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .stage-header {
+      padding: calc(var(--ui-safe-top) + 10px) 18px 12px;
+      border-bottom: 1px solid var(--ui-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .stage-body {
+      flex: 1;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stage-card {
+      background: var(--ui-surface);
+      border: 1px solid var(--ui-border);
+      border-radius: var(--ui-radius);
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .stage-footer {
+      padding: 12px 18px calc(var(--ui-safe-bottom) + 10px);
+      border-top: 1px solid var(--ui-border);
+      display: flex;
+      gap: 10px;
+    }
+
+    .primary-btn {
+      flex: 1;
+      height: 44px;
+      border: none;
+      border-radius: 12px;
+      background: var(--ui-accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Right: Adaptive Side Console */
+    .console {
+      width: 340px;
+      background: #15171b;
+      border: 1px solid var(--ui-border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .console-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ui-text-muted);
+      margin-bottom: 8px;
+    }
+
+    .option-list, .trigger-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option-btn, .trigger-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--ui-surface);
+      color: var(--ui-text);
+      border: 1px solid var(--ui-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .option-btn strong { display: block; font-size: 13px; }
+    .option-btn small { display: block; font-size: 12px; color: var(--ui-text-muted); margin-top: 2px; }
+    .option-btn.active { border-color: var(--ui-accent); background: rgba(91, 140, 255, 0.12); }
+
+    .trigger-btn { text-align: center; font-size: 13px; font-weight: 500; }
+    .trigger-btn:hover { background: var(--ui-surface-2); }
+
+    .info-box {
+      border-top: 1px solid var(--ui-border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .info-row span { color: var(--ui-text-muted); display: block; margin-bottom: 2px; }
+    .info-row p { color: var(--ui-text); line-height: 1.4; }
+
+    .step-pill {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(91, 140, 255, 0.16);
+      color: #9bb8ff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    @media (max-width: 820px) {
+      body { flex-direction: column; align-items: center; }
+      .console { width: 390px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="phone-stage" id="phoneStage">
+    <header class="stage-header">
+      <span>Main Screen</span>
+      <span id="stageBadge" style="font-size:12px;color:var(--ui-text-muted);">Option A</span>
+    </header>
+    <section class="stage-body" id="stageBody">
+      <div class="stage-card">
+        Pre-trigger context: existing main flow state.
+      </div>
+    </section>
+    <footer class="stage-footer">
+      <button type="button" class="primary-btn" id="stagePrimaryBtn">Trigger Action</button>
+    </footer>
+  </main>
+
+  <aside class="console" aria-label="控制台">
+    <section>
+      <div class="console-label">1. 选择方案</div>
+      <div class="option-list">
+        <button type="button" class="option-btn active" data-option="a">
+          <strong>方案 A · 轻量确认</strong>
+          <small>主屏直出轻量提示 → 确认回流</small>
+        </button>
+        <button type="button" class="option-btn" data-option="b">
+          <strong>方案 B · 两段式</strong>
+          <small>前置引导 → 二级确认 → 回流</small>
+        </button>
+      </div>
+    </section>
+
+    <section>
+      <div class="console-label">2. 控制台触发</div>
+      <div class="trigger-list">
+        <button type="button" class="trigger-btn" data-trigger="entry">前置入口：进入主屏</button>
+        <button type="button" class="trigger-btn" data-trigger="fork">触发当前方案分叉</button>
+        <button type="button" class="trigger-btn" data-trigger="settle">完成结算并回流</button>
+      </div>
+    </section>
+
+    <section class="info-box">
+      <div class="info-row">
+        <span>对应方案路径</span>
+        <p id="pathText">前置入口 → 方案 A 轻量确认 → 回流主屏</p>
+      </div>
+      <span class="step-pill" id="phasePill">当前：前置入口</span>
+    </section>
+  </aside>
+
+  <script>
+    const state = { option: 'a', phase: 'entry' }
+    const PATH_MAP = {
+      a: '前置入口 → 方案 A 轻量确认 → 回流主屏',
+      b: '前置入口 → 方案 B 两段引导 → 回流主屏',
+    }
+    const PHASE_LABEL = {
+      entry: '当前：前置入口',
+      fork: '当前：方案交互态',
+      settle: '当前：已回流主屏',
+    }
+
+    function render() {
+      document.querySelectorAll('[data-option]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.option === state.option)
+      })
+      document.getElementById('stageBadge').textContent = `Option ${state.option.toUpperCase()}`
+      document.getElementById('pathText').textContent = PATH_MAP[state.option]
+      document.getElementById('phasePill').textContent = PHASE_LABEL[state.phase]
+
+      const body = document.getElementById('stageBody')
+      if (state.phase === 'entry') {
+        body.innerHTML = '<div class="stage-card">Pre-trigger context: existing main flow state.</div>'
+      } else if (state.phase === 'fork') {
+        body.innerHTML = `<div class="stage-card">Active fork: Option ${state.option.toUpperCase()} interaction under review.</div>`
+      } else {
+        body.innerHTML = '<div class="stage-card">Settled: returned cleanly to main screen state.</div>'
+      }
+    }
+
+    document.querySelectorAll('[data-option]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.option = btn.dataset.option
+        render()
+      })
+    })
+
+    document.querySelectorAll('[data-trigger]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.phase = btn.dataset.trigger
+        render()
+      })
+    })
+
+    document.getElementById('stagePrimaryBtn').addEventListener('click', () => {
+      state.phase = state.phase === 'entry' ? 'fork' : state.phase === 'fork' ? 'settle' : 'entry'
+      render()
+    })
+
+    render()
+  </script>
+</body>
+</html>
