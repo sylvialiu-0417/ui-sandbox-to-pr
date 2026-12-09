@@ -6,12 +6,13 @@
 
 从三仓冲突雷达、H5 方案比选沙盒，到 Playwright 多视口机检与可合入的高质量 PR。
 
+[![Validate ui-sandbox-to-pr](https://github.com/sylvialiu-0417/ui-sandbox-to-pr/actions/workflows/validate.yml/badge.svg)](https://github.com/sylvialiu-0417/ui-sandbox-to-pr/actions/workflows/validate.yml)
 ![Version](https://img.shields.io/badge/version-v2.0-E25A2B?style=flat-square)
 ![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)
 ![Agents](https://img.shields.io/badge/Agents-Claude%20Code%20%7C%20Codex%20%7C%20Cursor%20%7C%20Antigravity-1F2937?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
-[核心痛点对照](#解决什么问题) · [工作流全景](#工作流全景) · [脚本清单](#四大脚本与目录结构) · [快速开始](#快速开始) · [实测数据看板](./BENCHMARKS.md)
+[English](./README.en.md) · [核心痛点对照](#解决什么问题) · [工作流全景](#工作流全景) · [脚本清单](#四大脚本与目录结构) · [快速开始](#快速开始) · [实测数据看板](./BENCHMARKS.md)
 
 </div>
 
@@ -57,17 +58,23 @@ flowchart TD
 
 ```text
 ui-sandbox-to-pr/
+├── .github/workflows/
+│   └── validate.yml            # CI 自动校验：语法检查与 node:test 单测
+├── README.md                   # 中文主文档
+├── README.en.md                # 英文镜像文档
 ├── SKILL.md                    # v2 核心工作流规范（含 Track A/B 与自动并行编排）
 ├── BENCHMARKS.md               # 脱敏实测看板与记录规范
 ├── benchmarks/
 │   └── delivery-log.tsv        # 结构化交付指标明细表
 ├── assets/
 │   └── sandbox-shell.html      # Track A 沙盒外壳：手机预览区 + 轻量控制台
-└── scripts/
-    ├── inspect-project.mjs     # 项目画像 v2：栈、Token、分层、Playwright 与预检 Skill 探测
-    ├── sync-radar.mjs          # 多仓同步与十字路口雷达（落后提交 / 公共页历史 / Open & Draft PR）
-    ├── verify-sandbox.mjs      # Track A 沙盒 8 项结构与自包含静态校验
-    └── audit-runtime.mjs       # Playwright 多视口运行时机检（溢出/省略号/重叠/断图/截图）
+├── scripts/
+│   ├── inspect-project.mjs     # 项目画像 v2：栈、Token、分层、Playwright 与预检 Skill 探测
+│   ├── sync-radar.mjs          # 多仓同步与十字路口雷达（落后提交 / 公共页历史 / Open & Draft PR）
+│   ├── verify-sandbox.mjs      # Track A 沙盒 8 项结构与自包含静态校验
+│   └── audit-runtime.mjs       # Playwright 多视口运行时机检（溢出/省略号/重叠/断图/截图）
+└── tests/
+    └── scripts.test.mjs        # 零第三方依赖单测套件（node:test）
 ```
 
 除 `audit-runtime.mjs` 按需动态加载宿主项目中的 `playwright` 外，其余脚本**零第三方依赖**，Node.js 18+ 即可运行。
@@ -132,7 +139,16 @@ node ~/.agents/skills/ui-sandbox-to-pr/scripts/audit-runtime.mjs \
   --screenshot-dir /tmp/ui-audit
 ```
 
-### 4. 在对话中直接触发
+> **可选联动（高保真视觉 / 复杂动效还原）**：常规功能开发使用自带的零依赖 `audit-runtime.mjs` 即可快速闭环；若遇到严格设计稿像素对账（SSIM 三联热力图）或物理动效关键帧录屏验收，可在 B3 阶段按需联动专用视觉 QA Skill（如 [`pixel-ui-qa`](https://github.com/jikefan/pixel-ui-skills)）。
+
+### 4. 本地自检
+
+```bash
+node --check scripts/*.mjs
+node --test tests/scripts.test.mjs
+```
+
+### 5. 在对话中直接触发
 
 - **走 Track A（方案未定、需要出 H5 比选）**：
   ```text
