@@ -1,0 +1,2 @@
+case_id	date	scenario	track	rework_rounds	radar_hits	runtime_qa_catches	blind_review_p0_p1	flag_matrix_cases	pr_outcome	notes
+case-001	2026-12-09	多人互动总结页与拍照收尾改版（脱敏示例）	Track A -> B	2	3	3	0 P0 / 0 P1	12	merged-clean	先经 H5 沙盒收敛主路径，落主仓时通过多视口机检拦截矮屏标题重叠、横幅省略号截断与返回路径跳转偏差；冷门开关由单测矩阵覆盖，未塞入控制台

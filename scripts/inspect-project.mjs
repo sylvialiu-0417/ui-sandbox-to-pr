@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency project inspector for uncertainty-routed-frontend.
+ * Zero-dependency project inspector for ui-sandbox-to-pr.
  * Scans any frontend repository for framework, CSS tokens, layering dirs,
- * and verification scripts, outputting .ui-delivery.json.
+ * Playwright availability, preflight skills, and verification scripts,
+ * outputting .ui-delivery.json.
  */
 
 import fs from 'node:fs'
@@ -21,6 +22,14 @@ const IGNORE_DIRS = new Set([
 
 const MAX_FILES_TO_SCAN = 2000
 const MAX_TOKENS_PER_FILE = 40
+const PRESERVED_FIELDS = [
+  'repos',
+  'crossroads',
+  'verifyViewports',
+  'featureFlagMatrix',
+  'playwrightPath',
+  'preflightSkill',
+]
 
 function parseArgs(argv) {
   let targetDir = process.cwd()
@@ -65,6 +74,58 @@ function walkFiles(dir, results = []) {
     }
   }
   return results
+}
+
+function findGitRoot(startDir) {
+  let cur = path.resolve(startDir)
+  for (let i = 0; i < 6; i += 1) {
+    if (fs.existsSync(path.join(cur, '.git'))) return cur
+    const parent = path.dirname(cur)
+    if (parent === cur) break
+    cur = parent
+  }
+  return null
+}
+
+function detectPlaywright(startDir) {
+  let cur = path.resolve(startDir)
+  for (let i = 0; i < 4; i += 1) {
+    const pkg = readJsonIfExists(path.join(cur, 'package.json'))
+    const deps = { ...pkg?.dependencies, ...pkg?.devDependencies }
+    if (deps.playwright || deps['@playwright/test']) return true
+    const parent = path.dirname(cur)
+    if (parent === cur) break
+    cur = parent
+  }
+  return false
+}
+
+function scanPreflightSkills(targetDir) {
+  const roots = [path.resolve(targetDir)]
+  const gitRoot = findGitRoot(targetDir)
+  if (gitRoot && !roots.includes(gitRoot)) roots.push(gitRoot)
+
+  const found = new Set()
+  for (const root of roots) {
+    for (const relBase of ['.agents/skills', '.codex/skills']) {
+      const skillsDir = path.join(root, relBase)
+      if (!fs.existsSync(skillsDir)) continue
+      let entries = []
+      try {
+        entries = fs.readdirSync(skillsDir, { withFileTypes: true })
+      } catch {
+        continue
+      }
+      for (const entry of entries) {
+        if (!entry.isDirectory() && !entry.isSymbolicLink()) continue
+        const skillMd = path.join(skillsDir, entry.name, 'SKILL.md')
+        if (fs.existsSync(skillMd)) {
+          found.add(path.relative(targetDir, skillMd) || skillMd)
+        }
+      }
+    }
+  }
+  return [...found].sort()
 }
 
 function detectStack(pkg) {
@@ -142,6 +203,8 @@ function detectStructure(rootDir, files) {
     controllers: hasMatch(/(^|\/)(controllers?|hooks?|state)\//i) || hasMatch(/controller\.(ts|js)$/i),
     tests: hasMatch(/(^|\/)(tests?|__tests__)\//i) || hasMatch(/\.(test|spec)\.(ts|tsx|js|mjs)$/i),
     agentsDoc: relFiles.find(f => path.basename(f) === 'AGENTS.md') ?? null,
+    hasPlaywright: detectPlaywright(rootDir),
+    preflightSkills: scanPreflightSkills(rootDir),
   }
 }
 
@@ -152,6 +215,8 @@ function main() {
     process.exit(1)
   }
 
+  const outPath = path.join(targetDir, '.ui-delivery.json')
+  const existing = readJsonIfExists(outPath)
   const pkg = readJsonIfExists(path.join(targetDir, 'package.json'))
   const files = walkFiles(targetDir)
   const stack = detectStack(pkg)
@@ -164,7 +229,7 @@ function main() {
   }
 
   const profile = {
-    version: 1,
+    version: 2,
     generatedAt: new Date().toISOString(),
     root: '.',
     stack,
@@ -177,9 +242,14 @@ function main() {
     },
   }
 
+  if (existing && typeof existing === 'object') {
+    for (const key of PRESERVED_FIELDS) {
+      if (key in existing) profile[key] = existing[key]
+    }
+  }
+
   const output = JSON.stringify(profile, null, 2)
   if (write) {
-    const outPath = path.join(targetDir, '.ui-delivery.json')
     fs.writeFileSync(outPath, `${output}\n`, 'utf8')
     console.log(`Wrote ${outPath}`)
   } else {
