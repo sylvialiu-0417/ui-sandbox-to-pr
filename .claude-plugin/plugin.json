@@ -1,0 +1,13 @@
+{
+  "name": "ui-sandbox-to-pr",
+  "version": "2.1.0",
+  "description": "Two-track UI delivery workflow (H5 sandbox convergence -> main repo runtime Playwright QA, B0/B4 impact & switch-matrix checks, and blind PR review).",
+  "author": {
+    "name": "sylvialiu-0417",
+    "url": "https://github.com/sylvialiu-0417/ui-sandbox-to-pr"
+  },
+  "repository": "https://github.com/sylvialiu-0417/ui-sandbox-to-pr",
+  "license": "MIT",
+  "keywords": ["ui", "sandbox", "playwright", "qa", "pr", "workflow"],
+  "skills": "./"
+}

@@ -2,16 +2,16 @@
 
 # ui-sandbox-to-pr
 
-**Dual-Track Frontend Delivery Workflow for AI Coding Agents (v2)**
+**Dual-Track Frontend Delivery Workflow for AI Coding Agents (v2.1)**
 
-Multi-Repo Radar · H5 Sandbox / Direct Landing · Playwright Runtime QA · Switch Matrix
+Multi-Repo Radar · H5 Sandbox / Direct Landing · Multi-Theme Interactive Playwright QA · Switch Matrix
 
 [![Validate ui-sandbox-to-pr](https://github.com/sylvialiu-0417/ui-sandbox-to-pr/actions/workflows/validate.yml/badge.svg)](https://github.com/sylvialiu-0417/ui-sandbox-to-pr/actions/workflows/validate.yml)
-![Version](https://img.shields.io/badge/version-v2.0-E25A2B?style=flat-square)
-![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)
+![Version](https://img.shields.io/badge/version-v2.1-E25A2B?style=flat-square)
+![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=node.js&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
-[中文](./README.md) · [Workflow](#workflow) · [Why This Exists](#why-this-exists) · [Quick Start](#quick-start) · [Benchmarks](./BENCHMARKS.md)
+[中文](./README.md) · [Interactive Live Demo](https://sylvialiu-0417.github.io/ui-sandbox-to-pr/examples/demo-sandbox.html) · [Workflow](#workflow) · [Quick Start](#quick-start) · [Benchmarks](./BENCHMARKS.md)
 
 </div>
 
@@ -58,19 +58,28 @@ Multi-Repo Radar · H5 Sandbox / Direct Landing · Playwright Runtime QA · Swit
 
 ```text
 ui-sandbox-to-pr/
-├── .github/workflows/validate.yml  # CI: syntax check & node:test suite
+├── .github/workflows/validate.yml  # CI: Node 22 + syntax + privacy + node:test
+├── plugin.json                     # Cross-agent plugin manifests
+├── .claude-plugin/plugin.json
+├── .codex-plugin/plugin.json
+├── .agents/plugins/marketplace.json
 ├── README.md / README.en.md        # Chinese & English docs
-├── SKILL.md                        # v2 rules & parallel orchestration
-├── BENCHMARKS.md                   # Desensitized delivery dashboard
+├── SKILL.md                        # v2.1 rules & parallel orchestration
+├── BENCHMARKS.md                   # Auto-aggregated desensitized dashboard
 ├── benchmarks/delivery-log.tsv     # Structured per-delivery log
+├── examples/
+│   ├── demo-sandbox.html           # Live interactive Track A demo sandbox
+│   └── demo-flow.json              # Interactive Playwright step fixture
 ├── assets/
 │   ├── sandbox-shell.html          # Track A single-file shell
 │   └── workflow-{zh,en}-{light,dark}.svg
 ├── scripts/
 │   ├── inspect-project.mjs
 │   ├── sync-radar.mjs
-│   ├── verify-sandbox.mjs
-│   └── audit-runtime.mjs
+│   ├── impact-scan.mjs             # B0 blast radius + B4 switch inventory
+│   ├── verify-sandbox.mjs          # 11-check mobile/WebView sandbox linter
+│   ├── audit-runtime.mjs           # Multi-viewport/theme/steps QA + Markdown report
+│   └── log-benchmark.mjs           # Desensitized TSV logger + BENCHMARKS.md sync
 └── tests/scripts.test.mjs          # Zero-dependency unit tests
 ```
 
@@ -80,11 +89,17 @@ ui-sandbox-to-pr/
 
 ## Quick Start
 
-### 1. Install
+### 1. Install (Skills CLI or Native Plugin)
 
 ```bash
+# Option A: One-line Agent Skills install
+npx skills add sylvialiu-0417/ui-sandbox-to-pr
+
+# Option B: Clone into ~/.agents/skills (includes Cursor / Claude Code / Codex plugin manifests)
 git clone https://github.com/sylvialiu-0417/ui-sandbox-to-pr.git ~/.agents/skills/ui-sandbox-to-pr
 ```
+
+> Try the Track A sandbox live: [Interactive Demo (GitHub Pages)](https://sylvialiu-0417.github.io/ui-sandbox-to-pr/examples/demo-sandbox.html)
 
 ### 2. Core Commands
 
@@ -95,15 +110,22 @@ node ~/.agents/skills/ui-sandbox-to-pr/scripts/inspect-project.mjs <repo-root> -
 # 2) Run 30s multi-repo & crossroads radar (add --fetch or --skip-gh as needed)
 node ~/.agents/skills/ui-sandbox-to-pr/scripts/sync-radar.mjs --config .ui-delivery.json
 
-# 3) Validate Track A sandbox
-node ~/.agents/skills/ui-sandbox-to-pr/scripts/verify-sandbox.mjs <sandbox.html>
+# 3) Scan B0 blast radius & B4 feature-flag branches
+node ~/.agents/skills/ui-sandbox-to-pr/scripts/impact-scan.mjs --root <repo-root> --target <kw1,kw2>
 
-# 4) Run multi-viewport Playwright runtime QA (360x580 + 390x844)
+# 4) Validate Track A sandbox against 11 mobile/WebView checks
+node ~/.agents/skills/ui-sandbox-to-pr/scripts/verify-sandbox.mjs examples/demo-sandbox.html
+
+# 5) Run interactive dark/light Playwright QA & export Default-FAIL report
 node ~/.agents/skills/ui-sandbox-to-pr/scripts/audit-runtime.mjs \
-  --url "http://127.0.0.1:3000" \
-  --viewports 360x580,390x844 \
-  --no-ellipsis ".banner-sub" \
-  --no-overlap ".top-nav:.stage-title"
+  --url "file://$(pwd)/examples/demo-sandbox.html" \
+  --themes dark,light --viewports 360x580,390x844 \
+  --steps examples/demo-flow.json \
+  --report /tmp/qa-report.md
+
+# 6) Log desensitized benchmark case & sync BENCHMARKS.md
+node ~/.agents/skills/ui-sandbox-to-pr/scripts/log-benchmark.mjs --add \
+  --scenario "Desensitized interaction flow" --rework-rounds 1 --radar-hits 2 --runtime-catches 3
 ```
 
 > [!TIP]

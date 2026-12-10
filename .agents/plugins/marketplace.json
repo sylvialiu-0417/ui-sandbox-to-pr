@@ -1,0 +1,16 @@
+{
+  "name": "ui-sandbox-to-pr-marketplace",
+  "version": "2.1.0",
+  "description": "Marketplace catalog entry for ui-sandbox-to-pr.",
+  "plugins": [
+    {
+      "name": "ui-sandbox-to-pr",
+      "version": "2.1.0",
+      "description": "Two-track UI delivery workflow (H5 sandbox convergence -> runtime Playwright QA & blind PR review).",
+      "source": {
+        "source": "local",
+        "path": "./"
+      }
+    }
+  ]
+}

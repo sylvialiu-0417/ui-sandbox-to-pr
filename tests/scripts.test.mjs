@@ -63,7 +63,7 @@ test('verify-sandbox.mjs passes template shell and rejects incomplete HTML', t =
     encoding: 'utf8',
   })
   assert.equal(okRes.status, 0, okRes.stderr)
-  assert.match(okRes.stdout, /passed all 8 sandbox checks/)
+  assert.match(okRes.stdout, /passed all 11 sandbox checks/)
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-sandbox-verify-'))
   t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }))
@@ -135,6 +135,26 @@ test('audit-runtime.mjs enforces --url and missing Playwright error handling', (
   assert.equal(noUrlRes.status, 1)
   assert.match(noUrlRes.stderr, /Usage:/)
 
+  const validateRes = spawnSync(
+    process.execPath,
+    [path.join(SCRIPTS_DIR, 'audit-runtime.mjs'), '--validate-steps', path.join(REPO_ROOT, 'examples', 'demo-flow.json')],
+    { encoding: 'utf8' },
+  )
+  assert.equal(validateRes.status, 0, validateRes.stderr)
+  const stepMeta = JSON.parse(validateRes.stdout)
+  assert.equal(stepMeta.valid, true)
+  assert.equal(stepMeta.steps, 3)
+
+  const badStepsFile = path.join(os.tmpdir(), `bad-steps-${Date.now()}.json`)
+  fs.writeFileSync(badStepsFile, JSON.stringify({ steps: [{ action: 'click' }] }))
+  const badStepsRes = spawnSync(
+    process.execPath,
+    [path.join(SCRIPTS_DIR, 'audit-runtime.mjs'), '--url', 'https://example.com', '--steps', badStepsFile],
+    { cwd: os.tmpdir(), encoding: 'utf8' },
+  )
+  fs.rmSync(badStepsFile, { force: true })
+  assert.equal(badStepsRes.status, 1)
+
   const badPwRes = spawnSync(
     process.execPath,
     [path.join(SCRIPTS_DIR, 'audit-runtime.mjs'), '--url', 'https://example.com', '--playwright', '/nonexistent/playwright-pkg'],
@@ -147,12 +167,122 @@ test('audit-runtime.mjs enforces --url and missing Playwright error handling', (
   assert.match(badPwRes.stderr, /Playwright not found/)
 })
 
-test('package integrity: script syntax, SKILL.md frontmatter, and TSV column consistency', () => {
+test('verify-sandbox.mjs passes demo-sandbox.html and enforces mobile/WebView red-lines', t => {
+  const demoRes = spawnSync(
+    process.execPath,
+    [path.join(SCRIPTS_DIR, 'verify-sandbox.mjs'), path.join(REPO_ROOT, 'examples', 'demo-sandbox.html')],
+    { encoding: 'utf8' },
+  )
+  assert.equal(demoRes.status, 0, demoRes.stderr)
+  assert.match(demoRes.stdout, /passed all 11 sandbox checks/)
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-sandbox-redline-'))
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }))
+  const badHtml = path.join(tmpDir, 'bad-inset.html')
+  fs.writeFileSync(
+    badHtml,
+    `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width"></head>
+     <style>html,body{overflow-x:hidden;} .box{inset:0;}</style>
+     <body><aside class="console"><p>${'x'.repeat(130)}</p><button data-option="a"></button><button data-trigger="entry"></button><span id="phasePill"></span></aside></body></html>`,
+  )
+  const failRes = spawnSync(process.execPath, [path.join(SCRIPTS_DIR, 'verify-sandbox.mjs'), badHtml], {
+    encoding: 'utf8',
+  })
+  assert.equal(failRes.status, 1)
+  const failOut = `${failRes.stdout}\n${failRes.stderr}`
+  assert.match(failOut, /no-bare-css-inset/)
+  assert.match(failOut, /console-concise/)
+  assert.match(failOut, /safe-area-aware/)
+})
+
+test('impact-scan.mjs discovers callers, rule docs, and backend switch branches', t => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-sandbox-impact-'))
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }))
+  fs.mkdirSync(path.join(tmpDir, 'src', 'components'), { recursive: true })
+  fs.writeFileSync(path.join(tmpDir, 'RULES.md'), '# Legacy Rules\nMust not show ellipsis.\n')
+  fs.writeFileSync(
+    path.join(tmpDir, 'src', 'components', 'RecapCard.ts'),
+    'export const enablePhotoFallback = process.env.VITE_ENABLE_RECAP === "1";\nexport function RecapCard() {}\n',
+  )
+  fs.writeFileSync(
+    path.join(tmpDir, 'src', 'App.ts'),
+    'import { RecapCard } from "./components/RecapCard";\nconst isBannerEnabled = true;\nexport const mount = () => RecapCard();\n',
+  )
+
+  const res = spawnSync(
+    process.execPath,
+    [path.join(SCRIPTS_DIR, 'impact-scan.mjs'), '--root', tmpDir, '--target', 'RecapCard', '--json'],
+    { encoding: 'utf8' },
+  )
+  assert.equal(res.status, 0, res.stderr)
+  const data = JSON.parse(res.stdout)
+  assert.ok(data.blastRadius.matchingFiles.includes('src/components/RecapCard.ts'))
+  assert.ok(data.blastRadius.symbolRefs.some(r => r.file === 'src/App.ts'))
+  assert.ok(data.blastRadius.legacyRulesDocs.some(d => d.file === 'RULES.md'))
+  assert.ok(data.switchBranches.items.some(s => s.token === 'enablePhotoFallback'))
+  assert.ok(data.switchBranches.items.some(s => s.token === 'process.env.VITE_ENABLE_RECAP'))
+})
+
+test('log-benchmark.mjs adds desensitized records, syncs Markdown, and blocks private strings', t => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-sandbox-bench-'))
+  t.after(() => fs.rmSync(tmpDir, { recursive: true, force: true }))
+  const tsv = path.join(tmpDir, 'delivery-log.tsv')
+  const md = path.join(tmpDir, 'BENCHMARKS.md')
+  fs.copyFileSync(path.join(REPO_ROOT, 'benchmarks', 'delivery-log.tsv'), tsv)
+  fs.copyFileSync(path.join(REPO_ROOT, 'BENCHMARKS.md'), md)
+
+  const addRes = spawnSync(
+    process.execPath,
+    [
+      path.join(SCRIPTS_DIR, 'log-benchmark.mjs'),
+      '--tsv', tsv,
+      '--md', md,
+      '--add',
+      '--scenario', 'Generic checkout drawer layout fix',
+      '--track', 'Track B',
+      '--rework-rounds', '1',
+      '--radar-hits', '2',
+      '--runtime-catches', '4',
+      '--flag-matrix', '6',
+    ],
+    { encoding: 'utf8' },
+  )
+  assert.equal(addRes.status, 0, addRes.stderr)
+  const updatedMd = fs.readFileSync(md, 'utf8')
+  assert.match(updatedMd, /Recorded Cases \| 2/)
+  assert.match(updatedMd, /case-002/)
+
+  const badRes = spawnSync(
+    process.execPath,
+    [
+      path.join(SCRIPTS_DIR, 'log-benchmark.mjs'),
+      '--tsv', tsv,
+      '--md', md,
+      '--add',
+      '--scenario', 'Leaked /Users/alice/work path',
+    ],
+    { encoding: 'utf8' },
+  )
+  assert.equal(badRes.status, 1)
+  assert.match(badRes.stderr, /privacy guardrail/)
+})
+
+test('package integrity: scripts, manifests, SKILL.md frontmatter, and TSV consistency', () => {
   const scripts = fs.readdirSync(SCRIPTS_DIR).filter(f => f.endsWith('.mjs'))
-  assert.equal(scripts.length, 4)
+  assert.equal(scripts.length, 6)
   for (const file of scripts) {
     const res = spawnSync(process.execPath, ['--check', path.join(SCRIPTS_DIR, file)], { encoding: 'utf8' })
     assert.equal(res.status, 0, `${file} syntax error: ${res.stderr}`)
+  }
+
+  for (const relManifest of [
+    'plugin.json',
+    '.claude-plugin/plugin.json',
+    '.codex-plugin/plugin.json',
+    '.agents/plugins/marketplace.json',
+  ]) {
+    const data = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, relManifest), 'utf8'))
+    assert.equal(data.version, '2.1.0', `${relManifest} version mismatch`)
   }
 
   const skillMd = fs.readFileSync(path.join(REPO_ROOT, 'SKILL.md'), 'utf8')

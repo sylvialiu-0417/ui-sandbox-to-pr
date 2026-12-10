@@ -17,15 +17,43 @@
 
 ---
 
+## 汇总指标看板
+
+<!-- BENCHMARK_SUMMARY_START -->
+| Aggregate Metric | Value |
+| --- | --- |
+| Recorded Cases | 1 |
+| Avg Rework Rounds | 2.00 |
+| Total Radar Drift Hits | 3 |
+| Total Runtime QA Catches | 3 |
+| Total Flag-Matrix Cases | 12 |
+| 0 P0 / 0 P1 Blind Review Rate | 1/1 |
+| Merged PR Outcomes | 1/1 |
+<!-- BENCHMARK_SUMMARY_END -->
+
+---
+
 ## 实测记录汇总
 
-| Case | 日期 | 脱敏场景 | 路径 | 人工返工 | 雷达预警 | 机检拦截 | 盲审终态 | 开关矩阵 | PR 结果 | 关键备注 |
-| :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
-| `case-001` | 2026-12-09 | 多人互动总结页与拍照收尾改版（脱敏示例） | Track A -> B | 2 轮 | 3 项 | 3 处 | `0 P0 / 0 P1` | 12 组合 | `merged-clean` | H5 沙盒定稿后落主仓，机检拦住矮屏重叠、省略号与跳转偏差 |
+<!-- BENCHMARK_TABLE_START -->
+| Case | Date | Scenario | Track | Rework | Radar | QA Catches | Blind Review | Flags | Outcome |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| case-001 | 2026-12-09 | 多人互动总结页与拍照收尾改版（脱敏示例） | Track A -> B | 2 | 3 | 3 | 0 P0 / 0 P1 | 12 | merged-clean |
+<!-- BENCHMARK_TABLE_END -->
 
 ---
 
 ## 记录规范与脱敏清单
+
+使用 CLI 自动追加并刷新看板（内置脱敏拦截）：
+
+```bash
+node scripts/log-benchmark.mjs --add \
+  --scenario "脱敏交互场景描述" \
+  --track "Track A -> B" \
+  --rework-rounds 1 --radar-hits 2 --runtime-catches 3 \
+  --flag-matrix 8 --pr-outcome merged-clean
+```
 
 由于本仓库公开可见，追加记录前必须确认以下信息**全部已脱敏**：
 

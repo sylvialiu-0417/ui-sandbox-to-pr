@@ -49,6 +49,38 @@ const CHECKS = [
     test: html => !/\b(TODO_REPLACE|FIXME_REPLACE|__PLACEHOLDER__)\b/.test(html),
     message: 'Found unresolved template placeholder token.',
   },
+  {
+    name: 'no-bare-css-inset',
+    test: html => {
+      const styleBlocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]);
+      for (const raw of styleBlocks) {
+        const cleaned = raw
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/@supports[^{]*\{(?:[^{}]|\{[^{}]*\})*\}/gi, '');
+        if (/(?:^|[;{\s])inset\s*:/i.test(cleaned)) return false;
+      }
+      if (/\bstyle\s*=\s*(["'])[^"']*(?:^|[;\s])inset\s*:[^"']*\1/i.test(html)) return false;
+      return true;
+    },
+    message: 'Found bare CSS inset: without @supports guard (breaks older WebViews; use top/right/bottom/left).',
+  },
+  {
+    name: 'console-concise',
+    test: html => {
+      const consoleMatch = html.match(/<aside\b[^>]*class="[^"]*\bconsole\b[^"]*"[^>]*>([\s\S]*?)<\/aside>/i);
+      if (!consoleMatch) return true;
+      const paragraphs = [...consoleMatch[1].matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)]
+        .map(m => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+      return paragraphs.length <= 3 && paragraphs.every(p => p.length <= 120);
+    },
+    message: 'Console copy exceeds 3 short paragraphs or 120 chars per paragraph; keep debug controls concise.',
+  },
+  {
+    name: 'safe-area-aware',
+    test: html => /env\(\s*safe-area-inset-(?:top|bottom|left|right)\s*|--ui-safe-top|--safe-area/i.test(html),
+    message: 'Missing safe-area CSS handling (env(safe-area-inset-*) or --ui-safe-top token).',
+  },
 ]
 
 function main() {

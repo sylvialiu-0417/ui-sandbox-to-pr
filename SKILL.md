@@ -81,8 +81,8 @@ description: >-
 - **A2. 控制台遵循参考风格**：先读用户参考 H5 的 `<aside class="console">` 密度与粒度；控制台只放操作与状态切换，禁止放入长篇设计说明、优劣对比或教程。
 - **A3. 覆盖完整触发链路**：沙盒必须完整跑通 **前置入口 → 方案分叉交互 → 结算与回流主流程**，严禁只放静态单屏。
 - **A4. 沙盒验收**：
-  1. 静态检查：`node <skill-dir>/scripts/verify-sandbox.mjs <output.html>`
-  2. 多视口检查（可选但推荐）：`node <skill-dir>/scripts/audit-runtime.mjs --url "file://<abs-path>" --viewports 360x580,390x844`
+  1. 静态检查（11 项红线含禁裸 `inset:`、安全区、控制台精简）：`node <skill-dir>/scripts/verify-sandbox.mjs <output.html>`
+  2. 多视口/多主题交互机检（推荐）：`node <skill-dir>/scripts/audit-runtime.mjs --url "file://<abs-path>" --themes dark,light --viewports 360x580,390x844 [--steps flow.json] [--report qa.md]`
 
 方案拍板后，归档沙盒结论进入 Track B，沙盒代码不直接迁入主仓。
 
@@ -92,7 +92,11 @@ description: >-
 
 ### B0. 改前历史规则与影响面扫描（砍掉遗留规则返工）
 
-动手修改主仓代码前，先花 2 分钟扫描目标模块，向用户输出一份极简的 **「历史规则与关联面清单」**（确认后再改）：
+动手修改主仓代码前，先运行自动化扫描或人工排查目标模块：
+```bash
+node <skill-dir>/scripts/impact-scan.mjs --root <repo-root> --target <kw1,kw2>
+```
+向用户输出一份极简的 **「历史规则与关联面清单」**（确认后再改）：
 - **既有入口与历史横幅/弹窗**（例如中途退出横幅、超时窗口、历史卡片点击区）
 - **多角色 / 双座位同步路径**（A 操作后 B 在无刷新状态下如何感知）
 - **主题与端侧兼容**（日/夜间主题、小程序只读态、矮屏浏览器高度）
@@ -116,7 +120,7 @@ description: >-
 实现并构建后，交卷给用户终检前，AI 必须自己先完成运行时闭环：
 
 1. **运行时多视口机检**：
-   - 运行 `<skill-dir>/scripts/audit-runtime.mjs`，覆盖 `360x580`（矮屏手机浏览器）与 `390x844`（标准全屏 App），按需传入 `--no-ellipsis`、`--no-overlap`、`--must-exist`、`--must-absent` 与 `--screenshot-dir`。
+   - 运行 `<skill-dir>/scripts/audit-runtime.mjs`，覆盖 `360x580`（矮屏手机浏览器）与 `390x844`（标准全屏 App），可配合 `--themes dark,light`、`--steps <flow.json>`、`--no-ellipsis`、`--no-overlap`、`--screenshot-dir` 与 `--report <qa.md>` 导出 Default-FAIL 报告底稿。
    - 必须通过：**0 未捕获 `pageerror`、0 横向溢出（`scrollWidth <= innerWidth`）、0 断图、0 省略号截断、0 元素重叠**。
    - 涉及多人实时协同的流程，必须在无头浏览器开双上下文验证 A/B 双端操作同步与主要页面跳转。
 2. **Default-FAIL 独立单屏盲审**：
@@ -136,7 +140,7 @@ description: >-
 
 1. 调用 `pstack` 的 `thermos` 并行跑 `thermo-nuclear-review`（缺陷/边界/安全/开关泄漏）与 `thermo-nuclear-code-quality-review`（文件体积/复杂度/重复逻辑）。
 2. 逐条处理阻塞问题后重跑 B4 门禁，确认用户本地体验满意后（遵循仓库 PR 语言规则）再发起 PR；未要求提交时停在本地验证就绪态。
-3. PR 合入后，如需沉淀实测数据，按 `<skill-dir>/BENCHMARKS.md` 脱敏规范向 `benchmarks/delivery-log.tsv` 追加一条记录。
+3. PR 合入后，使用 `<skill-dir>/scripts/log-benchmark.mjs --add ...`（内置路径/邮箱/本地端口脱敏拦截）向 `benchmarks/delivery-log.tsv` 追加记录并自动同步 `BENCHMARKS.md`。
 
 ## 硬性约束
 

@@ -1,0 +1,29 @@
+{
+  "steps": [
+    {
+      "action": "click",
+      "selector": "[data-trigger='fork']",
+      "label": "option-a-fork",
+      "audit": true,
+      "noEllipsis": ["#bannerText", "#headerTitle"],
+      "noOverlap": ["#headerTitle:#phasePill", "#statusBanner:.cta-bar"],
+      "mustExist": ["#phasePill", "#bannerText"]
+    },
+    {
+      "action": "click",
+      "selector": "[data-option='b']",
+      "label": "option-b-fork",
+      "audit": true,
+      "noEllipsis": ["#bannerText", "#headerTitle"],
+      "noOverlap": ["#headerTitle:#phasePill", "#statusBanner:.cta-bar"]
+    },
+    {
+      "action": "click",
+      "selector": "[data-trigger='settle']",
+      "label": "option-b-settle",
+      "audit": true,
+      "noEllipsis": ["#bannerText", "#headerTitle"],
+      "noOverlap": ["#headerTitle:#phasePill", "#statusBanner:.cta-bar"]
+    }
+  ]
+}

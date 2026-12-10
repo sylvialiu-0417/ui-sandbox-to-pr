@@ -2,16 +2,16 @@
 
 # ui-sandbox-to-pr
 
-**面向 AI Agent 的前端双轨交付工作流（v2）**
+**面向 AI Agent 的前端双轨交付工作流（v2.1）**
 
-多仓冲突雷达 · H5 比选 / 直落主仓 · Playwright 机检盲审 · 开关单测矩阵
+多仓冲突雷达 · H5 比选 / 直落主仓 · Playwright 多主题交互机检 · 开关单测矩阵
 
 [![Validate ui-sandbox-to-pr](https://github.com/sylvialiu-0417/ui-sandbox-to-pr/actions/workflows/validate.yml/badge.svg)](https://github.com/sylvialiu-0417/ui-sandbox-to-pr/actions/workflows/validate.yml)
-![Version](https://img.shields.io/badge/version-v2.0-E25A2B?style=flat-square)
-![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)
+![Version](https://img.shields.io/badge/version-v2.1-E25A2B?style=flat-square)
+![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=node.js&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
-[English](./README.en.md) · [工作流全景](#工作流全景) · [解决什么问题](#解决什么问题) · [快速开始](#快速开始) · [实测看板](./BENCHMARKS.md)
+[English](./README.en.md) · [在线交互沙盒](https://sylvialiu-0417.github.io/ui-sandbox-to-pr/examples/demo-sandbox.html) · [工作流全景](#工作流全景) · [快速开始](#快速开始) · [实测看板](./BENCHMARKS.md)
 
 </div>
 
@@ -58,19 +58,28 @@
 
 ```text
 ui-sandbox-to-pr/
-├── .github/workflows/validate.yml  # CI：语法检查与 node:test 单测
+├── .github/workflows/validate.yml  # CI：Node 22 + 语法 + 脱敏 + 单测
+├── plugin.json                     # 多平台 Plugin Manifest（Cursor / Claude / Codex）
+├── .claude-plugin/plugin.json
+├── .codex-plugin/plugin.json
+├── .agents/plugins/marketplace.json
 ├── README.md / README.en.md        # 中英文文档
-├── SKILL.md                        # v2 工作流规范与并行编排
-├── BENCHMARKS.md                   # 脱敏实测看板
+├── SKILL.md                        # v2.1 工作流规范与并行编排
+├── BENCHMARKS.md                   # 脱敏实测看板（自动聚合）
 ├── benchmarks/delivery-log.tsv     # 结构化实测记录
+├── examples/
+│   ├── demo-sandbox.html           # 在线可交互 Track A 沙盒示例
+│   └── demo-flow.json              # audit-runtime 交互回放脚本
 ├── assets/
 │   ├── sandbox-shell.html          # Track A 沙盒外壳
 │   └── workflow-{zh,en}-{light,dark}.svg
 ├── scripts/
-│   ├── inspect-project.mjs
-│   ├── sync-radar.mjs
-│   ├── verify-sandbox.mjs
-│   └── audit-runtime.mjs
+│   ├── inspect-project.mjs         # 项目画像生成
+│   ├── sync-radar.mjs              # 多仓 & 公共页冲突雷达
+│   ├── impact-scan.mjs             # B0 影响面 + B4 开关清单扫描
+│   ├── verify-sandbox.mjs          # Track A 11 项红线静态检查
+│   ├── audit-runtime.mjs           # 多视口/暗亮主题/交互流 QA 与报告导出
+│   └── log-benchmark.mjs           # 实测录入（含路径/邮箱/端口脱敏校验）
 └── tests/scripts.test.mjs          # 零依赖脚本单测
 ```
 
@@ -80,11 +89,17 @@ ui-sandbox-to-pr/
 
 ## 快速开始
 
-### 1. 安装 Skill
+### 1. 安装（Skill CLI 或原生 Plugin）
 
 ```bash
+# 方式 A：一行安装为通用 Agent Skill
+npx skills add sylvialiu-0417/ui-sandbox-to-pr
+
+# 方式 B：克隆至本地 ~/.agents/skills（兼容 Cursor / Claude Code / Codex 插件清单）
 git clone https://github.com/sylvialiu-0417/ui-sandbox-to-pr.git ~/.agents/skills/ui-sandbox-to-pr
 ```
+
+> 在线体验 Track A 沙盒效果：[Live Demo（GitHub Pages）](https://sylvialiu-0417.github.io/ui-sandbox-to-pr/examples/demo-sandbox.html)
 
 ### 2. 常用命令
 
@@ -95,15 +110,22 @@ node ~/.agents/skills/ui-sandbox-to-pr/scripts/inspect-project.mjs <repo-root> -
 # 2) 开工 30s 多仓与公共页雷达（加 --fetch 先拉远端，加 --skip-gh 离线运行）
 node ~/.agents/skills/ui-sandbox-to-pr/scripts/sync-radar.mjs --config .ui-delivery.json
 
-# 3) Track A 沙盒检查
-node ~/.agents/skills/ui-sandbox-to-pr/scripts/verify-sandbox.mjs <sandbox.html>
+# 3) B0/B4 自动扫描历史影响面与后端开关分支
+node ~/.agents/skills/ui-sandbox-to-pr/scripts/impact-scan.mjs --root <repo-root> --target <kw1,kw2>
 
-# 4) Playwright 多视口机检（矮屏 360x580 + 全屏 390x844）
+# 4) Track A 沙盒 11 项静态红线检查
+node ~/.agents/skills/ui-sandbox-to-pr/scripts/verify-sandbox.mjs examples/demo-sandbox.html
+
+# 5) Playwright 多视口/暗亮主题交互机检 + Default-FAIL 报告导出
 node ~/.agents/skills/ui-sandbox-to-pr/scripts/audit-runtime.mjs \
-  --url "http://127.0.0.1:3000" \
-  --viewports 360x580,390x844 \
-  --no-ellipsis ".banner-sub" \
-  --no-overlap ".top-nav:.stage-title"
+  --url "file://$(pwd)/examples/demo-sandbox.html" \
+  --themes dark,light --viewports 360x580,390x844 \
+  --steps examples/demo-flow.json \
+  --report /tmp/qa-report.md
+
+# 6) 合入 PR 后追加脱敏实测并自动聚合 BENCHMARKS.md
+node ~/.agents/skills/ui-sandbox-to-pr/scripts/log-benchmark.mjs --add \
+  --scenario "脱敏交互场景" --rework-rounds 1 --radar-hits 2 --runtime-catches 3
 ```
 
 > [!TIP]
